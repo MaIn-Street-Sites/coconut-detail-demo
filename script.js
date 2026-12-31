@@ -25,7 +25,10 @@ const CONFIG = {
   // --- Contact ----------------------------------------------------------
   phoneDisplay: "(208) 615-1624", // how the number is shown
   phoneLink: "+12086151624", // digits only, with country code (used for tel: links)
-  email: "[UNKNOWN - confirm with owner]", // not in leads file (deliberately omitted)
+  // Not in leads file. While this stays a placeholder (anything that is not a
+  // real address), the footer email line is hidden. Put a real address here
+  // and it shows up automatically, with a working mailto link.
+  email: "[UNKNOWN - confirm with owner]",
   town: "Boise",
   address: "9688 W Fairview Ave, Boise, ID 83704",
 
@@ -46,7 +49,7 @@ const CONFIG = {
     {
       name: "Interior Detailing",
       price: "$160-$350",
-      desc: "Interior detail. [Package details: confirm with owner]",
+      desc: "Interior detail. Price depends on vehicle size and condition. Call for details.",
     },
     {
       name: "Exterior Detail",
@@ -56,7 +59,7 @@ const CONFIG = {
     {
       name: "Complete Detail",
       price: "$250-$350",
-      desc: "Complete detail package. [Package details: confirm with owner]",
+      desc: "Interior and exterior detail together. Call for package details.",
     },
     {
       name: "Maintenance Cleaning",
@@ -106,8 +109,11 @@ const CONFIG = {
   // --- Location & hours -------------------------------------------------
   serviceAreas: ["Boise, ID 83704"],
   serviceAreaNote:
-    "Shop: 9688 W Fairview Ave, Boise, ID 83704 (inside the Meineke building). " +
-    "Mobile / off-site service: [UNKNOWN - confirm with owner]",
+    "Shop: 9688 W Fairview Ave, Boise, ID 83704 (inside the Meineke building).",
+  // Mobile / off-site service. Hidden on the page while it is a placeholder;
+  // replace with a real sentence (e.g. "Mobile service available in Boise.")
+  // and it is appended to the note above automatically.
+  mobileService: "[UNKNOWN - confirm with owner]",
   // Hours: most recently dated public listing (RinseRadar, last confirmed Aug 2025).
   // Another directory lists different hours, so these are marked unconfirmed.
   hours: [
@@ -128,6 +134,9 @@ const CONFIG = {
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   const HAS_EMAIL = /^[^\s@\[\]]+@[^\s@]+\.[^\s@]+$/.test(CONFIG.email);
+
+  // A config value is "known" when it is non-empty and not a placeholder.
+  const isKnown = (v) => typeof v === "string" && v.trim() !== "" && !/\[UNKNOWN/i.test(v);
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -165,6 +174,8 @@ const CONFIG = {
       if (HAS_EMAIL) a.setAttribute("href", "mailto:" + CONFIG.email);
       else a.removeAttribute("href");
     });
+    // The footer email line only appears once a real address is configured.
+    $$("[data-email-item]").forEach((item) => (item.hidden = !HAS_EMAIL));
     $$("[data-year]").forEach((n) => (n.textContent = String(new Date().getFullYear())));
   }
 
@@ -264,6 +275,12 @@ const CONFIG = {
       areas.replaceChildren();
       CONFIG.serviceAreas.forEach((a) => areas.append(el("li", "", a)));
     }
+    const note = $('[data-text="serviceAreaNote"]');
+    if (note) {
+      const parts = [CONFIG.serviceAreaNote, CONFIG.mobileService].filter(isKnown);
+      note.textContent = parts.join(" ");
+      note.hidden = parts.length === 0;
+    }
     const tbody = $("#hours-body");
     if (tbody) {
       tbody.replaceChildren();
@@ -293,10 +310,12 @@ const CONFIG = {
       if (!form.reportValidity()) return;
 
       if (!HAS_EMAIL) {
-        // Demo: no destination configured, so nothing is sent.
+        // Preview: no destination configured, so nothing is sent.
+        // Reuses the amber .sample-notice callout so it stands out under the button.
         if (status) {
+          status.classList.add("sample-notice");
           status.textContent =
-            "Demo only: this form isn't connected yet, so nothing was sent. Please call " +
+            "Preview only. This form goes live when your site launches. To book now, call " +
             CONFIG.phoneDisplay + ".";
         }
         return;
@@ -319,6 +338,7 @@ const CONFIG = {
         "?subject=" + encodeURIComponent(subject) +
         "&body=" + encodeURIComponent(lines.join("\n"));
       if (status) {
+        status.classList.remove("sample-notice");
         status.textContent =
           "Your email app should open with your request filled in. If it doesn't, call us on " +
           CONFIG.phoneDisplay + ".";
